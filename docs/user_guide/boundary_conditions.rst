@@ -96,6 +96,9 @@ varies with height.
    * - ``2``
      - Log law
      - ``z0`` and ``L_ref``.
+   * - ``3``
+     - Time-varying experimental inlet
+     - ``exp_dir``
 
 
 Uniform Velocity Profile
@@ -198,3 +201,52 @@ The normalized velocity profile satisfies
    This profile represents mean velocity under neutral atmospheric
    conditions. It does not include atmospheric stability corrections
    or explicitly prescribe turbulent velocity fluctuations.
+
+Experimental Velocity Profile
+-----------------------------
+
+For ``vel_type = 3``, CityScaLES prescribes all three velocity
+components on the minimum-X face (X1) using time-resolved wind-tunnel
+measurements. X1 must be the only velocity inlet. Set
+``met_source_type = 0`` in ``Inp/CityScaLES.met`` to use this option.
+
+In ``CityScaLES.domain``, set ``exp_dir`` to the directory containing
+the measurements. The path may be absolute or relative to the directory
+from which the solver is launched.
+
+.. code-block:: text
+
+   vel_type = 3
+   exp_dir = Exp_profile
+
+The ``points`` file lists the measurement locations. Each time directory
+is named by its measurement time in seconds and contains one ``U`` file.
+For example:
+
+.. code-block:: text
+
+   Exp_profile/
+       points
+       0.00000000/U
+       0.00019999/U
+       0.00020000/U
+
+Both file types use a parenthesized list with one triple per line.
+
+* In ``points``, each ``(x y z)`` triple gives a location in metres.
+  All points must lie on X1 and form a complete rectangular grid with
+  at least two distinct coordinates in each of the y and z directions.
+* In each ``U`` file, each ``(u v w)`` triple gives the velocity
+  components in metres per second. Supply one triple per point in
+  the same order as in ``points``.
+
+The solver interpolates linearly between measurement times and
+bilinearly in the inlet plane. Outside the measured y range, it
+extrapolates linearly from the nearest two y positions. Between
+the ground (z = 0) and the lowest positive measurement height,
+velocity varies linearly from zero to the measured value. Above
+the highest measurement, the solver uses the velocity at the
+highest measured level for the same y position and time.
+
+The final measurement time must cover the duration simulated for
+each weather record.
